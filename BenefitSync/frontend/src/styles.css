@@ -1,0 +1,289 @@
+:root {
+  --ink: #172033;
+  --muted: #667085;
+  --line: #d9e0ea;
+  --surface: #ffffff;
+  --page: #f4f7fb;
+  --blue: #2563eb;
+  --green: #0f8f75;
+  --gold: #b7791f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.brand-mark {
+  color: var(--blue);
+}
+
+.navbar .nav-link {
+  border-radius: 6px;
+  color: #475467;
+  font-weight: 600;
+  padding-inline: 0.85rem;
+}
+
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+  background: #edf4ff;
+  color: var(--blue);
+}
+
+.page-stack {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hero-band,
+.content-panel,
+.success-panel,
+.summary-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(23, 32, 51, 0.06);
+}
+
+.hero-band {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem;
+  align-items: center;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.hero-band h1,
+.section-heading h1,
+.success-panel h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.04;
+  margin: 0 0 0.75rem;
+}
+
+.hero-band p,
+.success-panel p {
+  color: var(--muted);
+  margin: 0;
+  max-width: 58rem;
+}
+
+.eyebrow {
+  color: var(--blue);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+}
+
+.cost-panel {
+  border-left: 4px solid var(--green);
+  min-width: 220px;
+  padding: 1rem 1.25rem;
+}
+
+.cost-panel span,
+.metric-card span,
+.confirmation-card span {
+  color: var(--muted);
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.cost-panel strong {
+  display: block;
+  font-size: 2.35rem;
+  line-height: 1.1;
+}
+
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 138px;
+  padding: 1.1rem;
+}
+
+.metric-card strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  margin-top: 0.45rem;
+}
+
+.metric-card small {
+  color: var(--muted);
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.accent-blue {
+  border-top: 4px solid var(--blue);
+}
+
+.accent-green {
+  border-top: 4px solid var(--green);
+}
+
+.accent-gold {
+  border-top: 4px solid var(--gold);
+}
+
+.content-panel,
+.summary-panel,
+.success-panel {
+  padding: 1.25rem;
+}
+
+.content-panel h2,
+.summary-panel h2 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: end;
+}
+
+.plan-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.plan-option {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  padding: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plan-option:hover,
+.plan-option.selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.plan-option input {
+  margin-top: 0.25rem;
+}
+
+.plan-option-body,
+.plan-coverage,
+.plan-description {
+  display: block;
+}
+
+.plan-price {
+  color: var(--green);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.plan-coverage {
+  color: var(--blue);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-top: 0.3rem;
+}
+
+.plan-description {
+  color: var(--muted);
+  margin-top: 0.3rem;
+}
+
+.summary-panel {
+  top: 88px;
+}
+
+.summary-panel h2 {
+  font-size: 2.75rem;
+  margin-bottom: 0;
+}
+
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.success-panel {
+  border-top: 6px solid var(--green);
+}
+
+.success-panel strong {
+  display: block;
+  font-size: 2rem;
+  margin-top: 1rem;
+}
+
+.confirmation-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 100%;
+  padding: 1rem;
+}
+
+.confirmation-card strong {
+  display: block;
+  font-size: 1.2rem;
+  margin: 0.35rem 0;
+}
+
+.confirmation-card p,
+.confirmation-card small {
+  color: var(--muted);
+}
+
+.chart-panel {
+  min-height: 410px;
+}
+
+.loading-panel {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  gap: 0.85rem;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.table {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .hero-band,
+  .section-heading {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .cost-panel {
+    border-left: 0;
+    border-top: 4px solid var(--green);
+    padding-left: 0;
+  }
+}
