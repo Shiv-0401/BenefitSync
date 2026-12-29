@@ -35,7 +35,6 @@ function Confirmation() {
         </div>
         <div className="d-flex flex-wrap gap-2 mt-4">
           <Link className="btn btn-primary" to="/">Back to Dashboard</Link>
-          <Link className="btn btn-outline-secondary" to="/admin">View Admin Stats</Link>
         </div>
       </section>
     </div>

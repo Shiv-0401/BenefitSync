@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import ErrorState from '../components/ErrorState.jsx';
 import LoadingState from '../components/LoadingState.jsx';
 import PlanOption from '../components/PlanOption.jsx';
-import { activeEmployeeId } from '../data/employee.js';
 import { getPlans, submitEnrollment } from '../services/api.js';
 
 function Enrollment() {
@@ -52,10 +51,8 @@ function Enrollment() {
     setSaving(true);
     setError('');
     try {
-      const confirmation = await submitEnrollment({
-        employeeId: activeEmployeeId,
-        ...selections
-      });
+      // The server takes the employee from the login token.
+      const confirmation = await submitEnrollment(selections);
       navigate('/confirmation', { state: { confirmation } });
     } catch (err) {
       setError(err.message);
