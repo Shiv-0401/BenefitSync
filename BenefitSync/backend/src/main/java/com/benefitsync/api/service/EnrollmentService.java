@@ -16,9 +16,6 @@ import java.time.LocalDate;
 
 @Service
 public class EnrollmentService {
-    // Until login exists (Phase 2), "current" means this sample employee.
-    public static final String DEFAULT_EMPLOYEE_ID = "emp-1001";
-
     private final EnrollmentRepository enrollmentRepository;
     private final EmployeeRepository employeeRepository;
     private final PlanService planService;
@@ -33,8 +30,8 @@ public class EnrollmentService {
     }
 
     @Transactional
-    public EnrollmentResponse submitEnrollment(EnrollmentRequest request) {
-        Employee employee = findEmployee(request.employeeId());
+    public EnrollmentResponse submitEnrollment(String employeeId, EnrollmentRequest request) {
+        Employee employee = findEmployee(employeeId);
         BenefitPlan healthPlan = planService.getPlanById(request.healthPlanId());
         BenefitPlan dentalPlan = planService.getPlanById(request.dentalPlanId());
         BenefitPlan visionPlan = planService.getPlanById(request.visionPlanId());
@@ -51,10 +48,10 @@ public class EnrollmentService {
     }
 
     @Transactional(readOnly = true)
-    public EnrollmentResponse getCurrentEnrollment() {
-        return enrollmentRepository.findByEmployeeId(DEFAULT_EMPLOYEE_ID)
+    public EnrollmentResponse getCurrentEnrollment(String employeeId) {
+        return enrollmentRepository.findByEmployeeId(employeeId)
                 .map(EnrollmentResponse::from)
-                .orElseThrow(() -> new IllegalStateException("No current enrollment found"));
+                .orElseThrow(() -> new NotFoundException("You have no current enrollment yet."));
     }
 
     private LocalDate firstOfNextMonth() {

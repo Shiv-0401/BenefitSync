@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import ErrorState from '../components/ErrorState.jsx';
 import LoadingState from '../components/LoadingState.jsx';
 import MetricCard from '../components/MetricCard.jsx';
@@ -8,14 +9,17 @@ function Dashboard() {
   const [enrollment, setEnrollment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notEnrolled, setNotEnrolled] = useState(false);
 
   const loadEnrollment = async () => {
     setLoading(true);
     setError('');
+    setNotEnrolled(false);
     try {
       setEnrollment(await getCurrentEnrollment());
     } catch (err) {
-      setError(err.message);
+      if (err.status === 404) setNotEnrolled(true);
+      else setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -27,6 +31,16 @@ function Dashboard() {
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message={error} onRetry={loadEnrollment} />;
+  if (notEnrolled) {
+    return (
+      <section className="content-panel">
+        <p className="eyebrow">Employee benefits portal</p>
+        <h1 className="h3">You have not enrolled yet.</h1>
+        <p className="text-muted">Choose your health, dental and vision plans to get started.</p>
+        <Link className="btn btn-primary" to="/enroll">Start enrollment</Link>
+      </section>
+    );
+  }
 
   const plans = [enrollment.healthPlan, enrollment.dentalPlan, enrollment.visionPlan];
 

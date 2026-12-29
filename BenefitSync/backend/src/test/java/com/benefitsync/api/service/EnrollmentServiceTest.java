@@ -34,18 +34,18 @@ class EnrollmentServiceTest {
     void submitEnrollmentCalculatesAndPersistsMonthlyCost() {
         EnrollmentRequest request = new EnrollmentRequest("emp-1001", "health-family", "dental-premium", "vision-premium");
 
-        EnrollmentResponse response = enrollmentService.submitEnrollment(request);
+        EnrollmentResponse response = enrollmentService.submitEnrollment(request.employeeId(), request);
 
         assertThat(response.monthlyCost()).isEqualByComparingTo(new BigDecimal("397.00"));
         assertThat(response.healthPlan().name()).isEqualTo("Family Health");
-        assertThat(enrollmentService.getCurrentEnrollment().healthPlan().id()).isEqualTo("health-family");
+        assertThat(enrollmentService.getCurrentEnrollment("emp-1001").healthPlan().id()).isEqualTo("health-family");
     }
 
     @Test
     void submitEnrollmentRejectsUnknownPlan() {
         EnrollmentRequest request = new EnrollmentRequest("emp-1001", "missing", "dental-premium", "vision-premium");
 
-        assertThatThrownBy(() -> enrollmentService.submitEnrollment(request))
+        assertThatThrownBy(() -> enrollmentService.submitEnrollment(request.employeeId(), request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Unknown plan id");
     }
@@ -54,8 +54,8 @@ class EnrollmentServiceTest {
     void reEnrollingUpdatesTheExistingRowInsteadOfAddingOne() {
         long before = enrollmentRepository.count();
 
-        enrollmentService.submitEnrollment(new EnrollmentRequest("emp-1001", "health-basic", "dental-standard", "vision-basic"));
-        enrollmentService.submitEnrollment(new EnrollmentRequest("emp-1005", "health-basic", "dental-standard", "vision-basic"));
+        enrollmentService.submitEnrollment("emp-1001", new EnrollmentRequest(null, "health-basic", "dental-standard", "vision-basic"));
+        enrollmentService.submitEnrollment("emp-1005", new EnrollmentRequest(null, "health-basic", "dental-standard", "vision-basic"));
 
         // emp-1001 already had a row (updated); emp-1005 had none (inserted).
         assertThat(enrollmentRepository.count()).isEqualTo(before + 1);
