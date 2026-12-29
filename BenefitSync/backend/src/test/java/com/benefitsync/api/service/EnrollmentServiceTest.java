@@ -2,17 +2,33 @@ package com.benefitsync.api.service;
 
 import com.benefitsync.api.dto.EnrollmentRequest;
 import com.benefitsync.api.dto.EnrollmentResponse;
+import com.benefitsync.api.repository.EnrollmentRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/** Runs against the Flyway-migrated sample data; each test is rolled back. */
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
 class EnrollmentServiceTest {
-    private final BenefitDataStore dataStore = new BenefitDataStore();
-    private final PlanService planService = new PlanService(dataStore);
-    private final EnrollmentService enrollmentService = new EnrollmentService(dataStore, planService);
+    @Autowired
+    private EnrollmentService enrollmentService;
+
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void submitEnrollmentCalculatesAndPersistsMonthlyCost() {
@@ -32,5 +48,28 @@ class EnrollmentServiceTest {
         assertThatThrownBy(() -> enrollmentService.submitEnrollment(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Unknown plan id");
+    }
+
+    @Test
+    void reEnrollingUpdatesTheExistingRowInsteadOfAddingOne() {
+        long before = enrollmentRepository.count();
+
+        enrollmentService.submitEnrollment(new EnrollmentRequest("emp-1001", "health-basic", "dental-standard", "vision-basic"));
+        enrollmentService.submitEnrollment(new EnrollmentRequest("emp-1005", "health-basic", "dental-standard", "vision-basic"));
+
+        // emp-1001 already had a row (updated); emp-1005 had none (inserted).
+        assertThat(enrollmentRepository.count()).isEqualTo(before + 1);
+        assertThat(enrollmentRepository.findByEmployeeId("emp-1001").orElseThrow().getMonthlyCost())
+                .isEqualByComparingTo("157.00");
+    }
+
+    @Test
+    void databaseRejectsASecondCurrentEnrollmentForTheSameEmployee() {
+        // Bypasses the service on purpose: the constraint itself must hold.
+        assertThatThrownBy(() -> jdbcTemplate.update("""
+                INSERT INTO enrollments (employee_id, health_plan_id, dental_plan_id, vision_plan_id, monthly_cost, effective_date)
+                VALUES ('emp-1001', 'health-basic', 'dental-standard', 'vision-basic', 157.00, DATE '2027-01-01')
+                """))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
