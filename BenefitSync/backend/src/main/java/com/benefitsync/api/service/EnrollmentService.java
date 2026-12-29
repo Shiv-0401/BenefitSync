@@ -5,6 +5,7 @@ import com.benefitsync.api.dto.EnrollmentResponse;
 import com.benefitsync.api.model.BenefitPlan;
 import com.benefitsync.api.model.Employee;
 import com.benefitsync.api.model.Enrollment;
+import com.benefitsync.api.model.PlanType;
 import com.benefitsync.api.repository.EmployeeRepository;
 import com.benefitsync.api.repository.EnrollmentRepository;
 import org.springframework.stereotype.Service;
@@ -32,9 +33,9 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse submitEnrollment(String employeeId, EnrollmentRequest request) {
         Employee employee = findEmployee(employeeId);
-        BenefitPlan healthPlan = planService.getPlanById(request.healthPlanId());
-        BenefitPlan dentalPlan = planService.getPlanById(request.dentalPlanId());
-        BenefitPlan visionPlan = planService.getPlanById(request.visionPlanId());
+        BenefitPlan healthPlan = planOfType(request.healthPlanId(), PlanType.HEALTH);
+        BenefitPlan dentalPlan = planOfType(request.dentalPlanId(), PlanType.DENTAL);
+        BenefitPlan visionPlan = planOfType(request.visionPlanId(), PlanType.VISION);
         BigDecimal monthlyCost = healthPlan.getMonthlyCost()
                 .add(dentalPlan.getMonthlyCost())
                 .add(visionPlan.getMonthlyCost());
@@ -52,6 +53,16 @@ public class EnrollmentService {
         return enrollmentRepository.findByEmployeeId(employeeId)
                 .map(EnrollmentResponse::from)
                 .orElseThrow(() -> new NotFoundException("You have no current enrollment yet."));
+    }
+
+    /** Each slot only accepts its own kind of plan (e.g. no dental plan as the health plan). */
+    private BenefitPlan planOfType(String planId, PlanType expected) {
+        BenefitPlan plan = planService.getPlanById(planId);
+        if (plan.getType() != expected) {
+            throw new IllegalArgumentException(
+                    "Plan " + planId + " is a " + plan.getType() + " plan, not a " + expected + " plan.");
+        }
+        return plan;
     }
 
     private LocalDate firstOfNextMonth() {
