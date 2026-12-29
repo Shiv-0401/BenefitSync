@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (Java 21, PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: BenefitSync/backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: benefitsync_test
+          POSTGRES_USER: benefitsync
+          # Throwaway: this database exists only for the length of the job.
+          POSTGRES_PASSWORD: ci-throwaway-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U benefitsync -d benefitsync_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      # Environment variables override application-test.properties, so the
+      # integration tests use this PostgreSQL instead of in-memory H2.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/benefitsync_test
+      SPRING_DATASOURCE_USERNAME: benefitsync
+      SPRING_DATASOURCE_PASSWORD: ci-throwaway-password
+      # Test-only guard (ExpectedDatabaseGuard): every integration test fails
+      # if the tests end up on any database other than PostgreSQL.
+      BENEFITSYNC_TEST_EXPECTEDDATABASE: PostgreSQL
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: BenefitSync/backend/pom.xml
+
+      - name: Run tests
+        run: mvn -B -ntp test
+
+      - name: Prove the tests used PostgreSQL
+        env:
+          PGPASSWORD: ci-throwaway-password
+        run: |
+          echo "Database reported to the tests: $(cat target/test-database.txt)"
+          grep -q '^PostgreSQL ' target/test-database.txt
+          echo "Flyway migrations recorded in PostgreSQL itself:"
+          psql -h localhost -U benefitsync -d benefitsync_test -v ON_ERROR_STOP=1 \
+            -c "SELECT installed_rank, version, description, success FROM flyway_schema_history ORDER BY installed_rank"
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          rows, totals = [], [0, 0, 0, 0]
+          for path in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              s = ET.parse(path).getroot()
+              n = [int(s.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")]
+              totals = [a + b for a, b in zip(totals, n)]
+              rows.append(f"| {s.get('name').split('.')[-1]} | {n[0]} | {n[1]} | {n[2]} | {n[3]} |")
+          try:
+              db = open("target/test-database.txt").read().strip()
+          except FileNotFoundError:
+              db = "(not recorded)"
+          print(f"### Backend tests\nDatabase: **{db}**\n")
+          print("| Class | Tests | Failures | Errors | Skipped |\n|---|---|---|---|---|")
+          print("\n".join(rows))
+          print(f"| **Total** | **{totals[0]}** | **{totals[1]}** | **{totals[2]}** | **{totals[3]}** |")
+          PY
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: BenefitSync/backend/target/surefire-reports/
+          retention-days: 7
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: BenefitSync/frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: BenefitSync/frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
