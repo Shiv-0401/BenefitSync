@@ -1,0 +1,9 @@
+# macOS Finder metadata
+.DS_Store
+
+# Local tool output (Copilot App Modernization reports/hooks, VS Code settings)
+.github/modernize/
+.vscode/
+
+# Local secrets (see BenefitSync/.env.example)
+.env
