@@ -1,6 +1,7 @@
 package com.benefitsync.api.service;
 
 import com.benefitsync.api.dto.EnrollmentRequest;
+import com.benefitsync.api.dto.EnrollmentResponse;
 import com.benefitsync.api.model.BenefitPlan;
 import com.benefitsync.api.model.Employee;
 import com.benefitsync.api.model.Enrollment;
@@ -14,10 +15,12 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -64,6 +67,35 @@ class EnrollmentRulesTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("dental-premium")
                 .hasMessageContaining("HEALTH");
+        verify(enrollmentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void monthlyCostIsTheExactSumOfTheThreePlans() {
+        EnrollmentResponse response = serviceAt("2026-03-15T12:00:00Z")
+                .submitEnrollment("emp-1001", new EnrollmentRequest(null, "health-family", "dental-premium", "vision-premium"));
+
+        // 338.00 + 41.00 + 18.00, exact decimal with two places (no floating-point drift).
+        assertThat(response.monthlyCost()).isEqualTo(new BigDecimal("397.00"));
+    }
+
+    @Test
+    void coverageStartsOnTheFirstOfNextMonthIncludingAcrossYearEnd() {
+        EnrollmentRequest request = new EnrollmentRequest(null, "health-family", "dental-premium", "vision-premium");
+
+        assertThat(serviceAt("2026-12-15T12:00:00Z").submitEnrollment("emp-1001", request).effectiveDate())
+                .isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(serviceAt("2027-01-31T23:00:00Z").submitEnrollment("emp-1001", request).effectiveDate())
+                .isEqualTo(LocalDate.of(2027, 2, 1));
+    }
+
+    @Test
+    void rejectsAnUnknownPlanWithoutSaving() {
+        EnrollmentRequest request = new EnrollmentRequest(null, "health-gold", "dental-premium", "vision-premium");
+
+        assertThatThrownBy(() -> serviceAt("2026-03-15T12:00:00Z").submitEnrollment("emp-1001", request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Unknown plan id: health-gold");
         verify(enrollmentRepository, never()).saveAndFlush(any());
     }
 }
