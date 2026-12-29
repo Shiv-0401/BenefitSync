@@ -48,9 +48,9 @@ jobs:
       BENEFITSYNC_TEST_EXPECTEDDATABASE: PostgreSQL
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -93,7 +93,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
           path: BenefitSync/backend/target/surefire-reports/
@@ -108,11 +108,11 @@ jobs:
         working-directory: BenefitSync/frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: BenefitSync/frontend/package-lock.json
 
